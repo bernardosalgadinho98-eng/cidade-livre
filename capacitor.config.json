@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.bernardosalgadinho98.cidadelivre",
+  "appName": "Cidade Livre",
+  "webDir": "www",
+  "android": { "backgroundColor": "#14161c" }
+}

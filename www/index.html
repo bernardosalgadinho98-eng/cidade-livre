@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Cidade Livre</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root { --ui: rgba(10,12,18,.55); --accent: #ffcc33; --good: #5be37d; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14161c; color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; overscroll-behavior: none; }
+  #game, #game canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #touch { position: fixed; inset: 0; z-index: 2; }
+  .hud { position: fixed; z-index: 3; pointer-events: none; }
+  #minimap { top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); width: 130px; height: 130px;
+    border-radius: 50%; border: 3px solid rgba(255,255,255,.75); box-shadow: 0 2px 10px rgba(0,0,0,.4); background: #233; }
+  #money { top: calc(10px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); font-size: 28px; font-weight: 800;
+    color: var(--good); text-shadow: 0 2px 0 #000, 0 0 6px #000; letter-spacing: 1px; }
+  #mission { top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--ui);
+    padding: 7px 14px; border-radius: 10px; font-size: 15px; font-weight: 600; text-align: center; max-width: 52vw; }
+  #mission b { color: var(--accent); }
+  #toast { top: 30%; left: 50%; transform: translate(-50%,-50%); font-size: 30px; font-weight: 900; color: var(--accent);
+    text-shadow: 0 3px 0 #000, 0 0 10px #000; opacity: 0; transition: opacity .3s; text-align: center; white-space: nowrap; }
+  #speed { bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 800;
+    text-shadow: 0 2px 0 #000; display: none; }
+  #speed small { font-size: 13px; opacity: .8; }
+  .btn { position: fixed; z-index: 4; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); background: rgba(10,12,18,.5);
+    color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; text-align: center;
+    touch-action: none; }
+  .btn.on { background: rgba(255,204,51,.55); }
+  #btnAction { width: 78px; height: 78px; right: calc(22px + env(safe-area-inset-right)); bottom: calc(120px + env(safe-area-inset-bottom));
+    background: rgba(255,204,51,.45); display: none; font-size: 14px; }
+  #btnJump { width: 84px; height: 84px; right: calc(22px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
+  #btnHorn { width: 60px; height: 60px; right: calc(120px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: none; }
+  #joy { position: fixed; z-index: 3; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.45); background: rgba(255,255,255,.08); display: none; pointer-events: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
+    background: rgba(255,255,255,.55); }
+  #hint { bottom: calc(24px + env(safe-area-inset-bottom)); left: calc(18px + env(safe-area-inset-left)); font-size: 12px; opacity: .7;
+    background: var(--ui); padding: 6px 10px; border-radius: 8px; max-width: 40vw; }
+  #start { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 30%, #2b3550 0%, #12141b 70%); padding: 20px; text-align: center; }
+  #start h1 { margin: 0; font-size: clamp(40px, 9vw, 76px); font-weight: 900; letter-spacing: 2px; line-height: 1;
+    background: linear-gradient(180deg, #ffe58a, #ff9a3c); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 0 #000); }
+  #start p { max-width: 520px; opacity: .85; line-height: 1.45; font-size: 15px; }
+  #play { margin-top: 10px; font-size: 22px; font-weight: 900; padding: 14px 46px; border-radius: 40px; border: 0;
+    background: #ffcc33; color: #1a1300; box-shadow: 0 5px 0 #a87f00; }
+  #play:active { transform: translateY(3px); box-shadow: 0 2px 0 #a87f00; }
+  #loading { opacity: .7; font-size: 13px; margin-top: 14px; }
+  #rotate { display: none; margin-top: 12px; font-size: 13px; color: var(--accent); }
+  @media (orientation: portrait) { #rotate { display: block; } #mission { font-size: 13px; max-width: 46vw; } #minimap { width: 104px; height: 104px; } }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="touch"></div>
+<canvas id="minimap" class="hud" width="260" height="260"></canvas>
+<div id="money" class="hud">$0</div>
+<div id="mission" class="hud">Carregando…</div>
+<div id="toast" class="hud"></div>
+<div id="speed" class="hud">0 <small>km/h</small></div>
+<div id="hint" class="hud">Arraste à esquerda para andar · arraste à direita para girar a câmera</div>
+<div id="joy"><div id="knob"></div></div>
+<div id="btnAction" class="btn">ENTRAR</div>
+<div id="btnJump" class="btn">PULAR</div>
+<div id="btnHorn" class="btn">BUZINA</div>
+
+<div id="start">
+  <h1>CIDADE LIVRE</h1>
+  <p>Ande pela cidade, pegue qualquer carro, faça entregas contra o relógio e junte dinheiro.<br>
+  <b>Toque:</b> lado esquerdo anda/dirige, lado direito gira a câmera.<br>
+  <b>Teclado:</b> WASD, Shift corre, E entra/sai, Espaço pula/freia, H buzina.</p>
+  <button id="play" disabled>JOGAR</button>
+  <div id="loading">Montando a cidade…</div>
+  <div id="rotate">Dica: vire o celular na horizontal para jogar melhor.</div>
+</div>
+
+<script type="module" src="game.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
