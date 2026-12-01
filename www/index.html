@@ -12,72 +12,138 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
-  :root { --ui: rgba(10,12,18,.55); --accent: #ffcc33; --good: #5be37d; }
+  :root { --ui: rgba(10,12,18,.58); --accent: #ffcc33; --good: #5be37d; --bad: #ff5a5a; --armor: #4fb3ff; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #14161c; color: #fff;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none; overscroll-behavior: none; }
   #game, #game canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #touch { position: fixed; inset: 0; z-index: 2; }
   .hud { position: fixed; z-index: 3; pointer-events: none; }
-  #minimap { top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); width: 130px; height: 130px;
+  #minimap { top: calc(8px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); width: 124px; height: 124px;
     border-radius: 50%; border: 3px solid rgba(255,255,255,.75); box-shadow: 0 2px 10px rgba(0,0,0,.4); background: #233; }
-  #money { top: calc(10px + env(safe-area-inset-top)); right: calc(14px + env(safe-area-inset-right)); font-size: 28px; font-weight: 800;
-    color: var(--good); text-shadow: 0 2px 0 #000, 0 0 6px #000; letter-spacing: 1px; }
-  #mission { top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--ui);
-    padding: 7px 14px; border-radius: 10px; font-size: 15px; font-weight: 600; text-align: center; max-width: 52vw; }
+  #bars { top: calc(138px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); width: 120px; display: flex; flex-direction: column; gap: 4px; }
+  .bar { height: 8px; border-radius: 4px; background: rgba(0,0,0,.55); overflow: hidden; border: 1px solid rgba(255,255,255,.35); }
+  .bar i { display: block; height: 100%; width: 100%; transition: width .2s; }
+  #hpBar i { background: linear-gradient(90deg, #ff4d4d, #5be37d); }
+  #arBar i { background: var(--armor); }
+  #topRight { top: calc(8px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); text-align: right; }
+  #money { font-size: 26px; font-weight: 800; color: var(--good); text-shadow: 0 2px 0 #000, 0 0 6px #000; letter-spacing: 1px; }
+  #stars { font-size: 22px; letter-spacing: 2px; text-shadow: 0 2px 0 #000; color: rgba(255,255,255,.25); }
+  #stars b { color: var(--accent); }
+  #stars.blink b { animation: blink .5s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  #clock { font-size: 13px; font-weight: 700; opacity: .85; text-shadow: 0 1px 0 #000; }
+  #mission { top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--ui);
+    padding: 7px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; text-align: center; max-width: 50vw; }
   #mission b { color: var(--accent); }
-  #toast { top: 30%; left: 50%; transform: translate(-50%,-50%); font-size: 30px; font-weight: 900; color: var(--accent);
+  #toast { top: 28%; left: 50%; transform: translate(-50%,-50%); font-size: 28px; font-weight: 900; color: var(--accent);
     text-shadow: 0 3px 0 #000, 0 0 10px #000; opacity: 0; transition: opacity .3s; text-align: center; white-space: nowrap; }
-  #speed { bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 800;
-    text-shadow: 0 2px 0 #000; display: none; }
+  #speed { bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 800;
+    text-shadow: 0 2px 0 #000; display: none; text-align: center; }
   #speed small { font-size: 13px; opacity: .8; }
+  #carhp { width: 90px; margin: 3px auto 0; }
+  #carhp i { background: #ffb347; }
+  #reticle { width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 3px solid var(--bad); border-radius: 50%; display: none;
+    box-shadow: 0 0 6px rgba(0,0,0,.6); }
+  #reticle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--bad); border-radius: 50%; }
+  #damage { inset: 0; box-shadow: inset 0 0 120px rgba(255,0,0,.7); opacity: 0; transition: opacity .25s; }
+  #bigmsg { inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgba(0,0,0,.45);
+    font-size: clamp(36px, 8vw, 64px); font-weight: 900; color: var(--bad); text-shadow: 0 4px 0 #000; letter-spacing: 3px; }
+  #bigmsg small { font-size: 16px; color: #fff; letter-spacing: 0; margin-top: 8px; }
+
   .btn { position: fixed; z-index: 4; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); background: rgba(10,12,18,.5);
-    color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; text-align: center;
-    touch-action: none; }
+    color: #fff; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; text-align: center;
+    touch-action: none; line-height: 1.1; }
   .btn.on { background: rgba(255,204,51,.55); }
-  #btnAction { width: 78px; height: 78px; right: calc(22px + env(safe-area-inset-right)); bottom: calc(120px + env(safe-area-inset-bottom));
-    background: rgba(255,204,51,.45); display: none; font-size: 14px; }
-  #btnJump { width: 84px; height: 84px; right: calc(22px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
-  #btnHorn { width: 60px; height: 60px; right: calc(120px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); display: none; }
+  #btnFire { width: 88px; height: 88px; right: calc(18px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom));
+    background: rgba(200,40,40,.45); font-size: 13px; }
+  #btnJump { width: 64px; height: 64px; right: calc(116px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); }
+  #btnAction { width: 64px; height: 64px; right: calc(116px + env(safe-area-inset-right)); bottom: calc(92px + env(safe-area-inset-bottom));
+    background: rgba(255,204,51,.45); display: none; }
+  #btnWeapon { width: 70px; height: 70px; right: calc(26px + env(safe-area-inset-right)); bottom: calc(118px + env(safe-area-inset-bottom));
+    font-size: 11px; flex-direction: column; }
+  #btnWeapon span { font-size: 10px; opacity: .85; font-weight: 600; }
+  #btnHorn { width: 52px; height: 52px; right: calc(190px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); display: none; font-size: 10px; }
+  #btnPause { width: 38px; height: 38px; top: calc(96px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); font-size: 14px; border-width: 2px; }
   #joy { position: fixed; z-index: 3; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
     border: 3px solid rgba(255,255,255,.45); background: rgba(255,255,255,.08); display: none; pointer-events: none; }
-  #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
-    background: rgba(255,255,255,.55); }
-  #hint { bottom: calc(24px + env(safe-area-inset-bottom)); left: calc(18px + env(safe-area-inset-left)); font-size: 12px; opacity: .7;
-    background: var(--ui); padding: 6px 10px; border-radius: 8px; max-width: 40vw; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255,255,255,.55); }
+  #hint { bottom: calc(20px + env(safe-area-inset-bottom)); left: calc(16px + env(safe-area-inset-left)); font-size: 12px; opacity: .75;
+    background: var(--ui); padding: 6px 10px; border-radius: 8px; max-width: 38vw; }
+
+  .panel { position: fixed; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; background: rgba(5,6,10,.72); padding: 16px; }
+  .panel .box { background: #1b1f2a; border: 2px solid rgba(255,255,255,.15); border-radius: 16px; padding: 16px 18px; width: min(560px, 100%);
+    max-height: 92vh; overflow-y: auto; touch-action: pan-y; }
+  .panel h2 { margin: 0 0 10px; font-size: 22px; color: var(--accent); }
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .row .name { flex: 1; min-width: 0; font-weight: 700; }
+  .row .name small { display: block; font-weight: 400; opacity: .7; font-size: 12px; }
+  .row .price { color: var(--good); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pbtn { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 800; font-size: 14px; background: var(--accent); color: #1a1300; }
+  .pbtn.alt { background: #39415a; color: #fff; }
+  .pbtn:disabled { opacity: .4; }
+  .menu-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .stat { display: flex; justify-content: space-between; font-size: 14px; padding: 4px 0; opacity: .9; }
+
   #start { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: radial-gradient(ellipse at 50% 30%, #2b3550 0%, #12141b 70%); padding: 20px; text-align: center; }
+    background: radial-gradient(ellipse at 50% 30%, #2b3550 0%, #12141b 70%); padding: 20px; text-align: center; overflow-y: auto; }
   #start h1 { margin: 0; font-size: clamp(40px, 9vw, 76px); font-weight: 900; letter-spacing: 2px; line-height: 1;
     background: linear-gradient(180deg, #ffe58a, #ff9a3c); -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 4px 0 #000); }
-  #start p { max-width: 520px; opacity: .85; line-height: 1.45; font-size: 15px; }
-  #play { margin-top: 10px; font-size: 22px; font-weight: 900; padding: 14px 46px; border-radius: 40px; border: 0;
+  #start p { max-width: 560px; opacity: .85; line-height: 1.45; font-size: 14px; }
+  #play { margin-top: 6px; font-size: 22px; font-weight: 900; padding: 14px 46px; border-radius: 40px; border: 0;
     background: #ffcc33; color: #1a1300; box-shadow: 0 5px 0 #a87f00; }
   #play:active { transform: translateY(3px); box-shadow: 0 2px 0 #a87f00; }
-  #loading { opacity: .7; font-size: 13px; margin-top: 14px; }
-  #rotate { display: none; margin-top: 12px; font-size: 13px; color: var(--accent); }
-  @media (orientation: portrait) { #rotate { display: block; } #mission { font-size: 13px; max-width: 46vw; } #minimap { width: 104px; height: 104px; } }
+  #loading { opacity: .7; font-size: 13px; margin-top: 12px; }
+  #rotate { display: none; margin-top: 10px; font-size: 13px; color: var(--accent); }
+  @media (orientation: portrait) {
+    #rotate { display: block; } #mission { font-size: 12px; max-width: 44vw; top: calc(150px + env(safe-area-inset-top)); left: 12px; transform: none; }
+    #minimap { width: 100px; height: 100px; } #bars { top: calc(112px + env(safe-area-inset-top)); width: 100px; }
+  }
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="touch"></div>
-<canvas id="minimap" class="hud" width="260" height="260"></canvas>
-<div id="money" class="hud">$0</div>
+<canvas id="minimap" class="hud" width="248" height="248"></canvas>
+<div id="bars" class="hud"><div class="bar" id="hpBar"><i></i></div><div class="bar" id="arBar"><i></i></div></div>
+<div id="topRight" class="hud"><div id="money">$0</div><div id="stars"></div><div id="clock">08:00</div></div>
 <div id="mission" class="hud">Carregando…</div>
 <div id="toast" class="hud"></div>
-<div id="speed" class="hud">0 <small>km/h</small></div>
-<div id="hint" class="hud">Arraste à esquerda para andar · arraste à direita para girar a câmera</div>
+<div id="speed" class="hud">0 <small>km/h</small><div class="bar" id="carhp"><i></i></div></div>
+<div id="reticle" class="hud"></div>
+<div id="damage" class="hud"></div>
+<div id="bigmsg" class="hud"></div>
+<div id="hint" class="hud">Esquerda: andar · Direita: câmera · Vermelho: atacar · Arma: trocar</div>
 <div id="joy"><div id="knob"></div></div>
-<div id="btnAction" class="btn">ENTRAR</div>
+<div id="btnFire" class="btn">SOCO</div>
 <div id="btnJump" class="btn">PULAR</div>
+<div id="btnAction" class="btn">ENTRAR</div>
+<div id="btnWeapon" class="btn">PUNHO<span></span></div>
 <div id="btnHorn" class="btn">BUZINA</div>
+<div id="btnPause" class="btn">II</div>
+
+<div id="shop" class="panel"><div class="box"><h2 id="shopTitle">Loja</h2><div id="shopList"></div>
+  <div class="menu-actions"><button class="pbtn alt" id="shopClose">Sair da loja</button></div></div></div>
+
+<div id="pause" class="panel"><div class="box">
+  <h2>Pausado</h2>
+  <div id="stats"></div>
+  <div class="row"><div class="name">Gráficos<small>Baixo tira as sombras e roda melhor em celulares simples</small></div><button class="pbtn alt" id="optQuality">Médio</button></div>
+  <div class="row"><div class="name">Sensibilidade da câmera</div><input id="optSens" type="range" min="0.4" max="2" step="0.1" value="1" style="width:130px"></div>
+  <div class="row"><div class="name">Som</div><button class="pbtn alt" id="optSound">Ligado</button></div>
+  <div class="menu-actions">
+    <button class="pbtn" id="resume">Continuar</button>
+    <button class="pbtn alt" id="resetSave">Apagar progresso</button>
+  </div>
+  <p style="font-size:12px;opacity:.6;margin:10px 0 0">Teclado: WASD anda · Shift corre · J ou Ctrl ataca · Q troca arma · E entra/sai · Espaço pula/freia · H buzina · Esc pausa</p>
+</div></div>
 
 <div id="start">
   <h1>CIDADE LIVRE</h1>
-  <p>Ande pela cidade, pegue qualquer carro, faça entregas contra o relógio e junte dinheiro.<br>
-  <b>Toque:</b> lado esquerdo anda/dirige, lado direito gira a câmera.<br>
-  <b>Teclado:</b> WASD, Shift corre, E entra/sai, Espaço pula/freia, H buzina.</p>
+  <p>Mundo aberto com carros, armas, briga, polícia e missões.<br>
+  <b>Esquerda</b> anda e dirige · <b>direita</b> gira a câmera · <b>botão vermelho</b> soca ou atira (mira automática) · <b>ARMA</b> troca de arma.<br>
+  Marcadores no mapa: <b style="color:#ffcc33">entregas</b>, <b style="color:#5be37d">corridas</b>, <b style="color:#c77dff">gangue</b>, <b style="color:#ff6b6b">loja de armas</b> e <b style="color:#4fb3ff">oficina</b>.</p>
   <button id="play" disabled>JOGAR</button>
   <div id="loading">Montando a cidade…</div>
   <div id="rotate">Dica: vire o celular na horizontal para jogar melhor.</div>

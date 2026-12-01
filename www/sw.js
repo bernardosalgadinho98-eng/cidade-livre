@@ -1,5 +1,5 @@
 // Service worker: guarda o jogo em cache para abrir rápido e funcionar offline.
-const CACHE = 'cidade-livre-v1';
+const CACHE = 'cidade-livre-v2';
 const FILES = ['./', './index.html', './game.js', './vendor/three.module.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
